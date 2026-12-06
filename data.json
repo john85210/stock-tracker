@@ -67,9 +67,10 @@
       "name": "雍智",
       "group": "watchlist",
       "market": "otc",
-      "reason": "formfactor財報不錯，有機會帶動雍智，雍智的probe head是搭配formfactor的",
-      "recommender": "Kevin",
-      "targetType": "業績"
+      "reason": "400台SLT loadboard，從中華精測挪過來的\r\nformfactor合作做CP probe card，出probe head\r\n明年非常保守37元",
+      "recommender": "志鴻",
+      "targetType": "故事",
+      "reportDate": "2026/12/6"
     },
     {
       "code": "1303",
@@ -288,7 +289,7 @@
       "name": "聯發科",
       "group": "watchlist",
       "market": "tse",
-      "reason": "（1）特斯拉dc要射太空，聯發科之前有個專案因為這樣要停掉，不過量也不大，一顆40-50塊初期有200k的量。xai/spacex明年下半年到後年案子很大，asp 15k\r\n（2）ice fish是15 reticle，強迫一定要用emib，所以聯發科希望9x就趕快先練兵\r\n（3）推論 (inference) 一定是給聯發科做，而 V10 的訓練 (training) 才是給 AMD。\r\n（4）之前就有幫cisco開過800g/1.6t的案子，現在有開asic。但應該也不大，可能lifecycle就是1B而已\r\n（5）compute die有幫忙google但還是google 主own。這顆十一月底tape out。i/o 、base die大概十月底tape out，tape out之後要跑DRC，要跑將近一個月\r\n（6）v9還有一顆v9 plus。google compute die在DRC是可以用cowos s的，其他io die那些不曉得\r\n（7）去年前年旗艦都是3奈米，今年是2奈米，明年沿用2奈米，還是有稍微小升級，但確實沒有大的spec拉起來。再來就是賣不動了，現在2奈米一顆280，現在記憶體這個價格沒辦法在把終端價格漲上去了，中國旗艦機一台也要五六萬了，大家不如去買蘋果\r\n（8）v8明年15-16保底\r\n（9）v10到現在還沒award，google可能也是覺得問題太多不急\r\n（10）字節跳動因為高通有漲價所以來才找聯發科。台積有concern不想做單純換手的，bis也有concern。所以有pending的狀況，這個moment也不太想搞太多事情",
+      "reason": "（1）特斯拉dc要射太空，聯發科之前有個專案因為這樣要停掉，不過量也不大，一顆40-50塊初期有200k的量。xai/spacex明年下半年到後年案子很大，asp 15k\r\n（2）ice fish是15 reticle，強迫一定要用emib，所以聯發科希望9x就趕快先練兵\r\n（3）推論 (inference) 一定是給聯發科做，而 V10 的訓練 (training) 才是給 AMD。\r\n（4）之前就有幫cisco開過800g/1.6t的案子，現在有開asic。但應該也不大，可能lifecycle就是1B而已\r\n（5）compute die有幫忙google但還是google 主own。這顆十一月底tape out。i/o 、base die大概十月底tape out，tape out之後要跑DRC，要跑將近一個月\r\n（6）v9還有一顆v9 plus。google compute die在DRC是可以用cowos s的，其他io die那些不曉得\r\n（7）去年前年旗艦都是3奈米，今年是2奈米，明年沿用2奈米，還是有稍微小升級，但確實沒有大的spec拉起來。再來就是賣不動了，現在2奈米一顆280，現在記憶體這個價格沒辦法在把終端價格漲上去了，中國旗艦機一台也要五六萬了，大家不如去買蘋果\r\n（8）v8明年15-16保底\r\n（9）v10到現在還沒award，google可能也是覺得問題太多不急\r\n（10）2nm就三家，其中發哥高通都有在跟台積退2nm明年的單，因為高階的量撐不起來，但台積都okay因為蘋果都有把產能收走\r\n( 11 )ECB以外，最近又要跟銀行貸款，後面還要去借，法人不喜歡這樣。因為買TPU 買wafer那些的錢要先付等等的，這些錢已經大到公司現金流不太夠了。10號營收開出來應該會成長蠻多，TPU開始出了",
       "recommender": "Jack Lu",
       "addedWeekStart": "2026-04-13",
       "targetType": "業績"
@@ -1671,7 +1672,6 @@
         "0051",
         "4906",
         "4919",
-        "6683",
         "1303",
         "6488",
         "8091",
@@ -20355,7 +20355,7 @@
       ]
     }
   ],
-  "lastModified": 1796548807332,
+  "lastModified": 1796548834286,
   "brokerChipsMonth": {
     "period": "2026-06-23/2026-07-23",
     "stocks": {
