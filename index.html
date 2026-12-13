@@ -501,6 +501,7 @@ tbody tr:hover { background: rgba(59,130,246,.08); }
     <button class="btn admin-only" style="display:none" onclick="downloadDataJSON()">&#x1f4e4; 下載 data.json（備份）</button>
     <button class="btn admin-only" style="display:none" onclick="document.getElementById('excelImportInput').click()">&#x1f4c4; 匯入 Excel 持股</button>
     <input type="file" id="excelImportInput" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event)">
+    <button class="btn admin-only" style="display:none" onclick="showGsheetModal()">&#x1f4ca; 從 Google Sheet 匯入</button>
     <button class="btn" onclick="document.getElementById('importInput').click()">匯入 JSON</button>
     <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)">
   </div>
@@ -597,6 +598,28 @@ tbody tr:hover { background: rgba(59,130,246,.08); }
     </ol>
     <div style="display:flex; gap:8px; justify-content:flex-end; margin-top: 16px;">
       <button class="btn btn-primary" onclick="closeModal('uploadHelpModal')">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- Google Sheet 匯入 Modal -->
+<div class="modal-overlay" id="gsheetModal">
+  <div class="modal" style="max-width:520px">
+    <h3>&#x1f4ca; 從 Google Sheet 匯入</h3>
+    <p style="color: var(--text2); font-size: 13px; line-height: 1.7;">
+      欄位格式與 Excel 相同（個股、推薦人、故事、報牌時間…）。貼上一次連結後會記在這台瀏覽器，之後直接按「匯入」即可。
+      會讀取連結所指的那一個分頁。
+    </p>
+    <p style="color: var(--gold); font-size: 12px; line-height: 1.7; background: rgba(234,179,8,.08); border: 1px solid rgba(234,179,8,.3); border-radius: 8px; padding: 10px 12px;">
+      ⚠️ Google Sheet 的共用要設成「知道連結的任何人 → 檢視者」，網站才讀得到。有連結的人都能看到內容。
+    </p>
+    <div class="form-group" style="margin-top:12px;">
+      <label>Google Sheet 連結</label>
+      <input type="text" id="gsheetUrlInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0" autocomplete="off">
+    </div>
+    <div class="admin-actions">
+      <button class="btn" onclick="closeModal('gsheetModal')">取消</button>
+      <button class="btn btn-primary" onclick="importFromGsheet(true)">匯入</button>
     </div>
   </div>
 </div>
@@ -1559,7 +1582,16 @@ async function handleExcelUpload(event) {
     const wb = XLSX.read(data, { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+    await processImportRows(rows);
+  } catch(e) {
+    console.error('[excel import]', e);
+    showToast('Excel 解析失敗: ' + e.message, 'error');
+  }
+}
 
+// 解析「列資料」並開啟預覽視窗；Excel 上傳與 Google Sheet 匯入共用
+async function processImportRows(rows) {
+  try {
     // Find header row - look for a row containing '個股' or 'Column 5'
     let headerIdx = -1;
     let colRecommender = -1, colName = -1, colReason = -1, colReportDate = -1, colTargetType = -1;
@@ -1671,8 +1703,55 @@ async function handleExcelUpload(event) {
     }
 
   } catch(e) {
-    console.error('[excel import]', e);
-    showToast('Excel 解析失敗: ' + e.message, 'error');
+    console.error('[import]', e);
+    showToast('解析失敗: ' + e.message, 'error');
+  }
+}
+
+// ======================== GOOGLE SHEET 匯入 ========================
+// 從「知道連結的人可檢視」的 Google Sheet 讀取 CSV，格式與 Excel 相同，
+// 解析後走同一個預覽/匯入流程。連結存在這台瀏覽器的 localStorage。
+const GSHEET_URL_KEY = 'stockTrackerGsheetUrl';
+
+function parseGsheetUrl(url) {
+  const m = String(url || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if (!m) return null;
+  const g = String(url).match(/[#&?]gid=(\d+)/);
+  return { id: m[1], gid: g ? g[1] : null };
+}
+
+function showGsheetModal() {
+  document.getElementById('gsheetUrlInput').value = localStorage.getItem(GSHEET_URL_KEY) || '';
+  showModal('gsheetModal');
+}
+
+async function importFromGsheet(saveFirst) {
+  const input = document.getElementById('gsheetUrlInput');
+  const url = (saveFirst ? input.value : (localStorage.getItem(GSHEET_URL_KEY) || input.value)).trim();
+  const info = parseGsheetUrl(url);
+  if (!info) { showToast('請貼上正確的 Google Sheet 連結', 'error'); return; }
+  localStorage.setItem(GSHEET_URL_KEY, url);
+
+  try { await ensureXLSXLoaded(); } catch(e) { showToast('函式庫載入失敗，請檢查網路連線', 'error'); return; }
+  showToast('正在讀取 Google Sheet ...', 'success');
+
+  try {
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${info.id}/gviz/tq?tqx=out:csv` +
+      (info.gid ? `&gid=${info.gid}` : '') + `&t=${Date.now()}`;
+    const resp = await fetch(csvUrl, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const text = await resp.text();
+    if (!text.trim() || text.trim().startsWith('<')) {
+      throw new Error('讀不到內容，請確認共用設定為「知道連結的任何人」可檢視');
+    }
+    // raw:true 讓所有欄位維持文字（避免日期、代號被自動轉型）
+    const wb = XLSX.read(text, { type: 'string', raw: true });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true });
+    closeModal('gsheetModal');
+    await processImportRows(rows);
+  } catch(e) {
+    console.error('[gsheet import]', e);
+    showToast('Google Sheet 讀取失敗: ' + e.message, 'error');
   }
 }
 
