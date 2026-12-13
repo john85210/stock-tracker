@@ -1725,34 +1725,60 @@ function showGsheetModal() {
   showModal('gsheetModal');
 }
 
+// 標準 CSV 解析（支援欄位內含逗號、雙引號、換行；故事欄位有多行文字）
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i+1] === '\n') i++;
+      row.push(f); rows.push(row); row = []; f = '';
+    } else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+
 async function importFromGsheet(saveFirst) {
   const input = document.getElementById('gsheetUrlInput');
   const url = (saveFirst ? input.value : (localStorage.getItem(GSHEET_URL_KEY) || input.value)).trim();
   const info = parseGsheetUrl(url);
   if (!info) { showToast('請貼上正確的 Google Sheet 連結', 'error'); return; }
   localStorage.setItem(GSHEET_URL_KEY, url);
-
-  try { await ensureXLSXLoaded(); } catch(e) { showToast('函式庫載入失敗，請檢查網路連線', 'error'); return; }
   showToast('正在讀取 Google Sheet ...', 'success');
 
-  try {
-    const csvUrl = `https://docs.google.com/spreadsheets/d/${info.id}/gviz/tq?tqx=out:csv` +
-      (info.gid ? `&gid=${info.gid}` : '') + `&t=${Date.now()}`;
-    const resp = await fetch(csvUrl, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const text = await resp.text();
-    if (!text.trim() || text.trim().startsWith('<')) {
-      throw new Error('讀不到內容，請確認共用設定為「知道連結的任何人」可檢視');
-    }
-    // raw:true 讓所有欄位維持文字（避免日期、代號被自動轉型）
-    const wb = XLSX.read(text, { type: 'string', raw: true });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true });
-    closeModal('gsheetModal');
-    await processImportRows(rows);
-  } catch(e) {
-    console.error('[gsheet import]', e);
-    showToast('Google Sheet 讀取失敗: ' + e.message, 'error');
+  const base = `https://docs.google.com/spreadsheets/d/${info.id}`;
+  const g = info.gid ? `&gid=${info.gid}` : '';
+  // 主要用 export（原樣輸出儲存格文字，包含標題列）；失敗再退回 gviz
+  // （gviz 會自作主張合併標題列，故指定 headers=1）
+  const candidates = [
+    `${base}/export?format=csv${g}`,
+    `${base}/gviz/tq?tqx=out:csv${g}&headers=1`
+  ];
+  let rows = null, lastErr = null;
+  for (const u of candidates) {
+    try {
+      const resp = await fetch(u + `&t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const text = await resp.text();
+      if (!text.trim() || text.trim().startsWith('<')) {
+        throw new Error('讀不到內容，請確認共用設定為「知道連結的任何人」可檢視');
+      }
+      rows = parseCSV(text);
+      break;
+    } catch(e) { lastErr = e; console.warn('[gsheet] 失敗，換下一種方式', u, e.message); }
   }
+  if (!rows) {
+    showToast('Google Sheet 讀取失敗: ' + (lastErr ? lastErr.message : '未知錯誤'), 'error');
+    return;
+  }
+  closeModal('gsheetModal');
+  await processImportRows(rows);
 }
 
 // ======================== 股票名稱→代號 對照表 ========================
